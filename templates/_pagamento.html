@@ -1,0 +1,31 @@
+<fieldset><legend>Pagamento e comprovante</legend>
+  <div class="grade">
+    <label class="c2">Reutilizar comprovante já cadastrado
+      <select name="comprovante_id">
+        <option value="">Anexar ou informar um novo comprovante</option>
+        {% for c in comprovantes %}
+        <option value="{{ c['id'] }}" {{ 'selected' if form.get('comprovante_id')|string==c['id']|string }}>
+          #{{ c['id'] }} · {{ c['data_pagamento']|datebr or 'sem data' }} · {{ c['forma_pagamento'] or 'forma não informada' }} ·
+          {{ c['comprovante_numero'] or c['comprovante_original'] or 'comprovante' }}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Data do pagamento<input type="date" name="data_pagamento" value="{{ form.get('data_pagamento') or '' }}"></label>
+    <label>Forma de pagamento
+      <select name="forma_pagamento"><option value="">Selecione…</option>
+      {% for f in formas %}<option {{ 'selected' if form.get('forma_pagamento')==f }}>{{ f }}</option>{% endfor %}</select></label>
+    <label class="c2">Nº do comprovante (ID da transação Pix / autenticação)<input name="comprovante_numero" value="{{ form.get('comprovante_numero') or '' }}" placeholder="Ex.: E12345678202610121530abcdef..."></label>
+    <label class="c4">Arquivo do comprovante (PDF ou imagem, até 10 MB)<input type="file" name="comprovante_arquivo" accept=".pdf,.png,.jpg,.jpeg,.webp"></label>
+  </div>
+  <p class="dica">Selecione um comprovante existente para reutilizá-lo ou informe/anexe um novo. Sem comprovante a venda fica <b>pendente</b> e não é liberada.</p>
+</fieldset>
+<fieldset><legend>Veículo vinculado</legend>
+  <div class="grade">
+    <label>Placa<input name="placa" maxlength="8" style="text-transform:uppercase" autocomplete="off" value="{{ form.get('placa') or '' }}" placeholder="ABC1D23"></label>
+    <label>Modelo<input name="modelo" value="{{ form.get('modelo') or '' }}"></label>
+    <label>Cor<input name="cor" value="{{ form.get('cor') or '' }}"></label>
+    <label>Observação<input name="observacao" value="{{ form.get('observacao') or '' }}"></label>
+  </div>
+  <p class="dica">Ao digitar a placa completa, modelo e cor são preenchidos pela consulta (se o serviço estiver configurado). Confira sempre com o veículo. Obrigatório para tags veiculares.</p>
+</fieldset>

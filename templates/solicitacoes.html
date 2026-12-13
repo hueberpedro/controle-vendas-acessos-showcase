@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="resumo">
+  {% for k, nome in status_opts %}<div class="kpi {{ 'aviso-kpi' if k=='aberta' }}"><span>{{ nome }}</span><b>{{ contagem.get(k, 0) }}</b></div>{% endfor %}
+</section>
+<section class="cartao">
+  <h2>{{ 'Editar solicitação #' ~ edit['id'] if edit and edit['id'] else 'Nova solicitação de acessos' }}</h2>
+  <form method="post" class="grade">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="id" value="{{ edit['id'] if edit and edit['id'] else '' }}">
+    <label class="c2">Condomínio *
+      <select name="condominio_id" required><option value="">Selecione…</option>
+      {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if edit and edit['condominio_id']|string==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select></label>
+    <label>Apartamento *<input name="apartamento" required value="{{ edit['apartamento'] if edit else '' }}"></label>
+    <label>Bloco<input name="bloco" value="{{ edit['bloco'] if edit and edit['bloco'] else '' }}"></label>
+    <label class="c2">Nome do morador solicitante *<input name="solicitante_nome" required value="{{ edit['solicitante_nome'] if edit else '' }}"></label>
+    <label>Quantidade de acessos *<input name="quantidade" type="number" min="1" max="50" required value="{{ edit['quantidade'] if edit else 1 }}"></label>
+    <label class="c4">Motivo da solicitação *<input name="motivo" required placeholder="Ex.: comprou carro novo, perdeu a tag, 2º veículo…" value="{{ edit['motivo'] if edit else '' }}"></label>
+    <div class="acoes c4"><button class="btn">{{ 'Atualizar' if edit and edit['id'] else 'Registrar solicitação' }}</button>
+      {% if edit %}<a class="btn sec" href="{{ url_for('solicitacoes') }}">Cancelar</a>{% endif %}</div>
+  </form>
+  {% if edit and edit['id'] %}
+  <form method="post" action="{{ url_for('solicitacao_status', sid=edit['id']) }}" class="filtros" style="margin-top:12px">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Status<select name="status">{% for k, nome in status_opts %}<option value="{{ k }}" {{ 'selected' if edit['status']==k }}>{{ nome }}</option>{% endfor %}</select></label>
+    <label>Motivo (se cancelar)<input name="motivo" placeholder="Obrigatório para cancelar"></label>
+    <button class="btn sec" style="align-self:end">Alterar status</button>
+  </form>
+  {% endif %}
+</section>
+<section class="cartao">
+  <h2>Solicitações</h2>
+  <form method="get" class="filtros">
+    <input name="q" placeholder="Buscar morador, apto, motivo…" value="{{ q }}">
+    <select name="condominio"><option value="">Todos os condomínios</option>
+      {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if cond==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select>
+    <select name="status"><option value="">Todos os status</option>
+      {% for k, nome in status_opts %}<option value="{{ k }}" {{ 'selected' if status==k }}>{{ nome }}</option>{% endfor %}</select>
+    <button class="btn sec">Filtrar</button>
+  </form>
+  <table>
+    <tr><th>#</th><th>Data</th><th>Condomínio</th><th>Apto / Bloco</th><th>Solicitante</th><th>Qtd (vendidas)</th><th>Motivo</th><th>Status</th><th>Registrou</th><th></th></tr>
+    {% for s in lista %}
+    <tr><td>{{ s['id'] }}</td><td>{{ s['criado_em']|datebr }}</td><td>{{ s['condominio'] }}</td>
+      <td>{{ s['apartamento'] }}{{ ' / ' ~ s['bloco'] if s['bloco'] }}</td><td>{{ s['solicitante_nome'] }}</td>
+      <td>{{ s['quantidade'] }} ({{ s['atendidas'] }})</td><td>{{ s['motivo'] }}{% if s['motivo_cancelamento'] %}<br><small class="alerta">Cancelada: {{ s['motivo_cancelamento'] }}</small>{% endif %}</td>
+      <td><span class="selo {{ s['status'] }}">{{ s['status']|replace('_',' ') }}</span></td><td>{{ s['criador'] }}</td>
+      <td class="acoes">
+        <a class="btn pequeno sec" href="{{ url_for('solicitacoes', editar=s['id']) }}">Editar</a>
+        {% if s['status'] in ('aberta','em_atendimento') %}<a class="btn pequeno" href="{{ url_for('venda_nova', solicitacao=s['id']) }}">Vender</a>{% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="10" class="vazio">Nenhuma solicitação.</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

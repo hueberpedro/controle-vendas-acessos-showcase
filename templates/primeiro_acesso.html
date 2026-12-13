@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<form method="post" class="cartao login">
+  <p class="sistema">{{ TITULO }}</p>
+  <h2>Primeiro acesso</h2>
+  <p class="dica">Crie o usuário administrador do sistema.</p>
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Seu nome<input name="nome" required autofocus></label>
+  <label>Login<input name="login" required autocomplete="username"></label>
+  <label>Senha (mín. 8 caracteres)<input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+  <label>Repita a senha<input name="senha2" type="password" required minlength="8" autocomplete="new-password"></label>
+  <button class="btn">Criar administrador</button>
+</form>
+<form method="post" action="{{ url_for('primeiro_acesso_restaurar') }}" enctype="multipart/form-data" class="cartao login">
+  <h2>Já tem um backup?</h2>
+  <p class="dica">Restaure os dados anteriores (vendas, tags, usuários, log e comprovantes) em vez de começar do zero.</p>
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Arquivo de backup (.zip) <input type="file" name="arquivo" accept=".zip,.db" required></label>
+  <button class="btn sec">Restaurar backup</button>
+</form>
+{% endblock %}

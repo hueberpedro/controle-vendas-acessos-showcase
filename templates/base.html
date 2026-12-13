@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121212">
+<title>{% block titulo %}{{ TITULO }}{% endblock %} · {{ EMPRESA }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{{ '' if user else 'sem-sessao' }}">
+{% if user %}
+<header class="topo">
+  <div class="topo-int">
+    <a class="marca" href="{{ url_for('vendas') }}">
+      <span class="sep"></span>
+      <h1><small>{{ EMPRESA }}</small>{{ TITULO }}</h1>
+    </a>
+    <form method="post" action="{{ url_for('sair') }}" class="sair">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <span class="quem"><span class="avatar" aria-hidden="true">{{ user['nome'][:1]|upper }}</span>{{ user['nome'] }}</span>
+      {% if user['admin'] %}<span class="papel">Administrador</span>{% endif %}
+      <button class="btn-link">Sair</button>
+    </form>
+  </div>
+  <div class="menu">
+    <nav aria-label="Menu principal">
+      <a href="{{ url_for('vendas') }}" class="{{ 'ativo' if request.endpoint in ('vendas','venda_nova','venda_detalhe') }}">Vendas</a>
+      <a href="{{ url_for('solicitacoes') }}" class="{{ 'ativo' if request.endpoint in ('solicitacoes',) }}">Solicitações</a>
+      <a href="{{ url_for('cadastros') }}" class="{{ 'ativo' if request.endpoint in ('condominios','tags','tipos','usuarios','cadastros') }}">Cadastros</a>
+      <a href="{{ url_for('ver_log') }}" class="{{ 'ativo' if request.endpoint=='ver_log' }}">Log</a>
+      <a href="{{ url_for('pagina_backup') }}" class="{{ 'ativo' if request.endpoint=='pagina_backup' }}">Backup e rede</a>
+    </nav>
+  </div>
+</header>
+{% endif %}
+<main>
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% for cat, m in msgs %}<div class="aviso {{ cat }}">{{ m }}</div>{% endfor %}
+{% endwith %}
+{% if aba %}
+<div class="abas">
+  <a href="{{ url_for('condominios') }}" class="{{ 'ativo' if aba=='condominios' }}">Condomínios</a>
+  <a href="{{ url_for('tags') }}" class="{{ 'ativo' if aba=='tags' }}">Tags e controles</a>
+  <a href="{{ url_for('tipos') }}" class="{{ 'ativo' if aba=='tipos' }}">Tipos e valores</a>
+  {% if user and user['admin'] %}<a href="{{ url_for('usuarios') }}" class="{{ 'ativo' if aba=='usuarios' }}">Usuários</a>{% endif %}
+</div>
+{% endif %}
+{% block conteudo %}{% endblock %}
+</main>
+<footer>
+  <span><b>{{ EMPRESA }}</b> · {{ TITULO }}</span>
+  <span>{% if user %}Estação: {{ request.remote_addr }} · {% endif %}Dados protegidos por log e backup</span>
+</footer>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

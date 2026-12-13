@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Venda #{{ v['id'] }} <span class="selo {{ v['status'] }}">{{ v['status'] }}</span></h2>
+  <dl class="detalhes">
+    {% if v['operacao_id'] %}<dt>Operação</dt><dd>#{{ v['operacao_id'] }} · {{ itens|length }} item(ns) · total {{ total_operacao|brl }}</dd>{% endif %}
+    <dt>Condomínio</dt><dd>{{ v['condominio'] }}</dd>
+    <dt>Equipamentos</dt><dd><ul class="itens-venda">{% for item in itens %}<li>{{ item['tipo'] }} · nº {{ item['tag_numero'] }} · {{ item['valor_centavos']|brl }} <span class="selo {{ item['status'] }}">{{ item['status'] }}</span></li>{% endfor %}</ul></dd>
+    <dt>Solicitante</dt><dd>{{ v['solicitante_nome'] or '—' }}</dd>
+    <dt>Apartamento / Bloco</dt><dd>{{ v['apartamento'] or '—' }}{{ ' · bloco ' ~ v['bloco'] if v['bloco'] }}</dd>
+    {% if v['solicitacao_id'] %}<dt>Solicitação</dt><dd><a href="{{ url_for('solicitacoes', editar=v['solicitacao_id']) }}">#{{ v['solicitacao_id'] }}</a></dd>{% endif %}
+    <dt>Valor</dt><dd>{{ v['valor_centavos']|brl }}</dd>
+    <dt>Veículo</dt><dd>{% if v['placa'] %}{{ v['placa'] }} · {{ v['modelo'] }} · {{ v['cor'] }}{% else %}—{% endif %}</dd>
+    <dt>Pagamento</dt><dd>{{ v['data_pagamento']|datebr or '—' }} {{ '· ' ~ v['forma_pagamento'] if v['forma_pagamento'] }}</dd>
+    <dt>Comprovante</dt><dd>{{ v['comprovante_numero'] or '' }}
+      {% if v['comprovante_id'] %}<small>Comprovante reutilizável #{{ v['comprovante_id'] }}</small>{% endif %}
+      {% if v['comprovante_arquivo'] %}<a href="{{ url_for('comprovante_baixar', vid=v['id']) }}" target="_blank">📎 {{ v['comprovante_original'] }}</a>{% endif %}
+      {% if not v['comprovante_numero'] and not v['comprovante_arquivo'] %}<b class="alerta">sem comprovante</b>{% endif %}</dd>
+    <dt>Operador</dt><dd>{{ v['operador'] }} · {{ v['criado_em']|datebr }}</dd>
+    {% if v['liberada_em'] %}<dt>Liberada por</dt><dd>{{ v['liberador'] }} · {{ v['liberada_em']|datebr }}</dd>{% endif %}
+    {% if v['status']=='cancelada' %}<dt>Cancelada</dt><dd>{{ v['cancelador'] }} · {{ v['cancelada_em']|datebr }} — {{ v['motivo_cancelamento'] }}</dd>{% endif %}
+    {% if v['observacao'] %}<dt>Observação</dt><dd>{{ v['observacao'] }}</dd>{% endif %}
+  </dl>
+</section>
+
+{% if v['status']=='pendente' %}
+<section class="cartao">
+  <h2>Completar / corrigir dados e comprovante</h2>
+  <form method="post" action="{{ url_for('venda_comprovante', vid=v['id']) }}" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    {% set form = {'data_pagamento': v['data_pagamento'], 'forma_pagamento': v['forma_pagamento'], 'comprovante_numero': v['comprovante_numero'],
+                   'placa': v['placa'], 'modelo': v['modelo'], 'cor': v['cor'], 'observacao': v['observacao'],
+                   'apartamento': v['apartamento'], 'bloco': v['bloco'], 'solicitante_nome': v['solicitante_nome'],
+                   'comprovante_id': v['comprovante_id']} %}
+    {% include "_solicitante.html" %}
+    {% include "_pagamento.html" %}
+    <div class="acoes"><button class="btn sec">Salvar comprovante</button></div>
+  </form>
+</section>
+<section class="cartao">
+  <h2>Liberar venda</h2>
+  <form method="post" action="{{ url_for('venda_liberar', vid=v['id']) }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label class="check"><input type="checkbox" name="conferi" required> Conferi o comprovante (valor, data e favorecido)</label>
+    <div class="acoes"><button class="btn" {{ 'disabled' if not (v['comprovante_numero'] or v['comprovante_arquivo']) }}>Liberar venda</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if v['status']!='cancelada' and (v['status']=='pendente' or user['admin']) %}
+<section class="cartao">
+  <h2>Cancelar venda</h2>
+  <form method="post" action="{{ url_for('venda_cancelar', vid=v['id']) }}" onsubmit="return confirm('Cancelar esta venda? A tag voltará a ficar disponível.')">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Motivo *<input name="motivo" required minlength="5"></label>
+    <div class="acoes"><button class="btn perigo">Cancelar venda</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="cartao">
+  <h2>Histórico desta venda</h2>
+  <table><tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Detalhes</th></tr>
+  {% for h in hist %}<tr><td>{{ h['quando']|datebr }}</td><td>{{ h['usuario'] }}</td><td>{{ h['acao'] }}</td><td class="mono">{{ h['detalhes'] or '' }}</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

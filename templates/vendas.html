@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="resumo">
+  <div class="kpi"><span>Liberadas</span><b>{{ resumo.get('liberada', {'n':0})['n'] }}</b><small>{{ (resumo.get('liberada', {'total':0})['total'])|brl }}</small></div>
+  <div class="kpi aviso-kpi"><span>Vendas pendentes</span><b>{{ resumo.get('pendente', {'n':0})['n'] }}</b><small>{{ (resumo.get('pendente', {'total':0})['total'])|brl }}</small></div>
+  <div class="kpi"><span>Canceladas</span><b>{{ resumo.get('cancelada', {'n':0})['n'] }}</b></div>
+  <a class="btn grande" href="{{ url_for('venda_nova') }}">+ Nova venda</a>
+</section>
+<section class="cartao">
+  <form method="get" class="filtros">
+    <input name="q" placeholder="Placa, veículo, nº da tag, solicitante, apto, comprovante…" value="{{ q }}">
+    <select name="condominio"><option value="">Todos os condomínios</option>
+      {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if cond==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select>
+    <select name="status"><option value="">Todos os status</option>
+      {% for s in ['pendente','liberada','cancelada'] %}<option value="{{ s }}" {{ 'selected' if status==s }}>{{ s|capitalize }}</option>{% endfor %}</select>
+    <label class="filtro-data">Vendas desde<input type="date" name="de" value="{{ data_de }}"></label>
+    <label class="filtro-data">Até<input type="date" name="ate" value="{{ data_ate }}"></label>
+    <button class="btn sec">Filtrar</button>
+  </form>
+  <p class="dica resultado-lista">{% if total %}Exibindo {{ (pagina - 1) * 50 + 1 }}–{{ [pagina * 50, total]|min }} de {{ total }} venda(s).{% else %}Nenhuma venda corresponde aos filtros.{% endif %}</p>
+  <table>
+    <tr><th>#</th><th>Operação</th><th>Condomínio</th><th>Tipo</th><th>Tag</th><th>Apto / Bloco</th><th>Solicitante</th><th>Veículo</th><th>Valor</th><th>Pago em</th><th>Comprovante</th><th>Operador</th><th>Status</th></tr>
+    {% for v in lista %}
+    <tr onclick="location='{{ url_for('venda_detalhe', vid=v['id']) }}'" class="clicavel">
+      <td><a href="{{ url_for('venda_detalhe', vid=v['id']) }}">{{ v['id'] }}</a></td><td>{{ v['operacao_id'] or '—' }}</td><td>{{ v['condominio'] }}</td><td>{{ v['tipo'] }}</td><td>{{ v['tag_numero'] }}</td>
+      <td>{{ v['apartamento'] or '' }}{{ ' / ' ~ v['bloco'] if v['bloco'] }}</td><td>{{ v['solicitante_nome'] or '' }}</td>
+      <td>{% if v['placa'] %}{{ v['placa'] }} · {{ v['modelo'] }} · {{ v['cor'] }}{% endif %}</td>
+      <td>{{ v['valor_centavos']|brl }}</td><td>{{ v['data_pagamento']|datebr }}</td>
+      <td>{% if v['comprovante_arquivo'] %}📎{% endif %} {{ v['comprovante_numero'] or '' }}</td>
+      <td>{{ v['operador'] }}</td><td><span class="selo {{ v['status'] }}">{{ v['status'] }}</span></td></tr>
+    {% else %}<tr><td colspan="13" class="vazio">Nenhuma venda encontrada.</td></tr>{% endfor %}
+  </table>
+  {% if paginas > 1 %}<nav class="paginacao" aria-label="Paginação das vendas">
+    {% if pagina > 1 %}<a class="btn sec pequeno" href="{{ url_for('vendas', q=q, condominio=cond, status=status, de=data_de, ate=data_ate, p=pagina-1) }}">← Anterior</a>{% endif %}
+    <span>Página {{ pagina }} de {{ paginas }}</span>
+    {% if pagina < paginas %}<a class="btn sec pequeno" href="{{ url_for('vendas', q=q, condominio=cond, status=status, de=data_de, ate=data_ate, p=pagina+1) }}">Próxima →</a>{% endif %}
+  </nav>{% endif %}
+</section>
+{% endblock %}

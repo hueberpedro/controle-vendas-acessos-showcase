@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Acesso pelas outras estações <small>mesma rede / Wi-Fi</small></h2>
+  <p>Este computador é o <b>servidor</b>: o banco de dados e os comprovantes ficam somente aqui, então todos veem os mesmos dados em tempo real e o log registra o IP de cada estação.
+  Nas outras estações basta abrir o navegador (Chrome, Edge) em um destes endereços:</p>
+  <div class="rede">
+    {% for url, desc in enderecos %}<a class="endereco" href="{{ url }}" target="_blank" rel="noopener">{{ url }}<small>{{ desc }}</small></a>
+    {% else %}<p class="alerta">Não foi possível descobrir o IP deste computador. Rode <code>ipconfig</code> e use o “Endereço IPv4”.</p>{% endfor %}
+  </div>
+  <p class="dica">Você está acessando por: <code>{{ aqui }}</code></p>
+  <ol class="passos">
+    <li>Mantenha este computador <b>ligado</b> e com o sistema aberto (<code>iniciar.bat</code>) durante o expediente.</li>
+    <li>Na primeira vez, rode <code>liberar_rede.bat</code> (botão direito → <i>Executar como administrador</i>) para liberar a porta {{ porta }} no firewall do Windows.</li>
+    <li>Reserve um IP fixo para este computador no roteador (reserva de DHCP), assim o endereço não muda.</li>
+    <li>Cada pessoa deve ter o <b>seu usuário</b> (Cadastros → Usuários); o operador da venda é o usuário logado.</li>
+    <li><b>Nunca</b> copie ou compartilhe a pasta <code>data/</code> por rede para abrir o banco em outro computador: use sempre o navegador.</li>
+  </ol>
+  <p class="dica">Teste de conexão em outra estação: <code>/saude</code> deve mostrar “ok”.</p>
+</section>
+<section class="cartao">
+  <h2>Backup dos dados</h2>
+  <p>O sistema faz um backup automático a cada 24 h de uso. Cada backup inclui o banco de dados e todos os comprovantes anexados, com verificação de integridade (SHA-256).</p>
+  <p class="dica">Pasta de backups: <code>{{ pasta }}</code> — copie-a também para fora deste computador (pendrive, HD externo ou pasta do Google Drive/OneDrive).</p>
+  {% if user['admin'] %}<form method="post"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn">Fazer backup agora</button></form>
+  {% else %}<p class="dica">Somente administradores criam e baixam backups.</p>{% endif %}
+</section>
+<section class="cartao">
+  <h2>Backups existentes</h2>
+  <table><tr><th>Arquivo</th><th>Criado em</th><th>Tamanho</th><th></th></tr>
+  {% for nome, tam, quando in arqs %}<tr><td>{{ nome }}</td><td>{{ quando.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ '%.0f'|format(tam/1024) }} KB</td>
+    <td>{% if user['admin'] %}<a class="btn pequeno sec" href="{{ url_for('backup_baixar', nome=nome) }}">Baixar</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4" class="vazio">Nenhum backup ainda.</td></tr>{% endfor %}
+  </table>
+  <p class="dica">Também dá para restaurar pelo terminal, no computador do sistema: <code>python backup.py restaurar backups/ARQUIVO.zip</code></p>
+</section>
+{% if user['admin'] %}
+<section class="cartao">
+  <h2>Restaurar backup</h2>
+  <p class="alerta"><b>Atenção:</b> a restauração substitui todos os dados atuais (vendas, tags, cadastros, usuários e log) pelos do backup. Antes, o sistema guarda automaticamente o estado atual em um backup <code>antes_de_restaurar_…</code>, para você conseguir desfazer. Comprovantes atuais nunca são apagados. Todos serão desconectados e precisam entrar de novo.</p>
+  <form method="post" action="{{ url_for('backup_restaurar') }}" enctype="multipart/form-data" onsubmit="return confirm('Substituir TODOS os dados atuais pelos do backup escolhido?');">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Backup da lista
+      <select name="nome">
+        <option value="">— escolher —</option>
+        {% for nome, tam, quando in arqs %}<option value="{{ nome }}">{{ nome }} ({{ quando.strftime('%d/%m/%Y %H:%M') }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>…ou enviar um arquivo de backup .zip (ou o controle.db) de outro computador/pendrive
+      <input type="file" name="arquivo" accept=".zip,.db">
+    </label>
+    <label>Sua senha <input type="password" name="senha" autocomplete="current-password" required></label>
+    <label>Digite <b>RESTAURAR</b> para confirmar <input type="text" name="confirmacao" autocomplete="off" required></label>
+    <button class="btn perigo">Restaurar backup</button>
+  </form>
+  <p class="dica">Se escolher na lista e também enviar um arquivo, vale o arquivo enviado. O backup é verificado (SHA-256 e integridade) antes de qualquer alteração.</p>
+</section>
+{% endif %}
+{% endblock %}

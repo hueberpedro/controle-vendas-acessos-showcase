@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Novo usuário (operador)</h2>
+  <form method="post" class="grade">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Nome *<input name="nome" required></label>
+    <label>Login *<input name="login" required autocomplete="off"></label>
+    <label>Senha * (mín. 8)<input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label class="check"><input type="checkbox" name="admin"> Administrador</label>
+    <div class="acoes c4"><button class="btn">Criar usuário</button></div>
+  </form>
+</section>
+<section class="cartao">
+  <h2>Usuários</h2>
+  <table>
+    <tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Situação</th><th>Nova senha</th><th></th></tr>
+    {% for u in lista %}
+    <tr><td>{{ u['nome'] }}</td><td>{{ u['login'] }}</td><td>{{ 'Admin' if u['admin'] else 'Operador' }}</td>
+      <td>{{ 'Ativo' if u['ativo'] else 'Inativo' }}</td>
+      <td><form method="post" action="{{ url_for('usuario_acao', uid=u['id'], acao='senha') }}" class="linha">
+        <input type="hidden" name="_csrf" value="{{ csrf }}"><input name="senha" type="password" minlength="8" placeholder="nova senha" required autocomplete="new-password">
+        <button class="btn pequeno sec">Trocar</button></form></td>
+      <td><form method="post" action="{{ url_for('usuario_acao', uid=u['id'], acao='alternar') }}">
+        <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn pequeno {{ 'perigo' if u['ativo'] else 'sec' }}">{{ 'Desativar' if u['ativo'] else 'Ativar' }}</button></form></td></tr>
+    {% endfor %}
+  </table>
+  <p class="dica">Usuários não são apagados: ficam inativos, para o log continuar mostrando quem fez cada ação.</p>
+</section>
+{% endblock %}

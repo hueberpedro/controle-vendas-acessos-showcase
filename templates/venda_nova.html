@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Nova venda</h2>
+  {% if sol %}<div class="aviso ok">Atendendo a solicitação #{{ sol['id'] }} — {{ sol['condominio'] }}, apto {{ sol['apartamento'] }}{{ ' bloco ' ~ sol['bloco'] if sol['bloco'] }}, {{ sol['solicitante_nome'] }}
+    ({{ sol['atendidas'] }} de {{ sol['quantidade'] }} já vendidas). Motivo: {{ sol['motivo'] }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="solicitacao_id" value="{{ form.get('solicitacao_id') or '' }}">
+    <fieldset><legend>Tags e controles</legend>
+      <div class="grade">
+        <label class="c2">Condomínio
+          <select id="filtro_cond" name="filtro_cond"><option value="">Todos</option>
+          {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if (form.get('filtro_cond') or '')|string==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select></label>
+        <label class="c2">Tipo de equipamento
+          <select id="filtro_tipo"><option value="">Todos</option>
+          {% for t in tipos_disponiveis %}<option value="{{ t['id'] }}">{{ t['nome'] }}</option>{% endfor %}</select></label>
+      </div>
+      <p class="dica">Selecione cada tag física que será vendida. Os dados de veículo abaixo serão compartilhados pelos itens que exigem veículo.</p>
+      <div class="opcoes-tags" id="lista-tags">
+        {% for t in disponiveis %}
+        <label class="check tag-disponivel" data-cond="{{ t['condominio_id'] }}" data-tipo="{{ t['tipo_id'] }}">
+          <input type="checkbox" name="tag_ids" value="{{ t['id'] }}" data-preco="{{ t['valor_centavos'] }}"
+                 {{ 'checked' if t['id']|string in selecionadas }}>
+          <span>{{ t['condominio'] }} · {{ t['tipo'] }} · nº {{ t['numero'] }} · {{ t['valor_centavos']|brl }}</span>
+        </label>
+        {% else %}<p class="dica">Nenhuma tag disponível. Registre em Cadastros → Tags e controles.</p>{% endfor %}
+      </div>
+      <p class="dica" id="contador-disp">Nenhuma tag selecionada. Total: <b id="total-venda">R$ 0,00</b></p>
+    </fieldset>
+    {% include "_solicitante.html" %}
+    {% include "_pagamento.html" %}
+    <p class="dica">Operador da venda: <b>{{ user['nome'] }}</b> (registrado automaticamente).</p>
+    <div class="acoes"><button class="btn">Registrar venda</button><a class="btn sec" href="{{ url_for('vendas') }}">Cancelar</a></div>
+  </form>
+</section>
+{% endblock %}

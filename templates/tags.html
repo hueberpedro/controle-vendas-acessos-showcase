@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  {% if edit and edit['id'] %}
+  <h2>Editar tag/controle</h2>
+  <form method="post" class="grade">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="id" value="{{ edit['id'] }}">
+    <label>Tipo de acesso *
+      <select name="tipo_id" required>
+      {% for t in tps %}<option value="{{ t['id'] }}" {{ 'selected' if edit['tipo_id']|string==t['id']|string }}>{{ t['nome'] }}</option>{% endfor %}</select></label>
+    <label>Nº da tag / controle *<input name="numero" required value="{{ edit['numero'] or '' }}"></label>
+    <label class="c2">Condomínio *
+      <select name="condominio_id" required>
+      {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if edit['condominio_id']|string==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select></label>
+    <label class="c2">Levado por (responsável) *<input name="levado_por" required value="{{ edit['levado_por'] or '' }}"></label>
+    <label>Data em que foi levada *<input type="date" name="data_levada" required value="{{ edit['data_levada'] }}"></label>
+    <label>Observação<input name="observacao" value="{{ edit['observacao'] or '' }}"></label>
+    <div class="acoes c4"><button class="btn">Atualizar</button><a class="btn sec" href="{{ url_for('tags') }}">Cancelar</a></div>
+  </form>
+  {% else %}
+  <h2>Registrar tags/controles levados ao condomínio</h2>
+  <p class="dica">Registre de uma vez todas as tags levadas (ex.: 10). Elas ficam <b>disponíveis para venda</b> no condomínio escolhido.</p>
+  <form method="post" class="grade">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label class="c2">Condomínio *
+      <select name="condominio_id" required><option value="">Selecione…</option>
+      {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if edit and edit['condominio_id']|string==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select></label>
+    <label>Tipo de acesso *
+      <select name="tipo_id" required><option value="">Selecione…</option>
+      {% for t in tps %}<option value="{{ t['id'] }}" {{ 'selected' if edit and edit['tipo_id']|string==t['id']|string }}>{{ t['nome'] }}</option>{% endfor %}</select></label>
+    <label>Data em que foram levadas *<input type="date" name="data_levada" required value="{{ edit['data_levada'] if edit else hoje }}"></label>
+    <label class="c2">Pessoa responsável por levar *<input name="levado_por" required placeholder="Nome de quem levou" value="{{ edit['levado_por'] if edit else '' }}"></label>
+    <label class="c2">Observação<input name="observacao" value="{{ edit['observacao'] if edit and edit['observacao'] else '' }}"></label>
+    <label class="c4">Números das tags/controles * <small>(um por linha, ou separados por vírgula/espaço — cole a lista inteira)</small>
+      <textarea name="numeros" rows="5" required placeholder="193CA7&#10;193CA8&#10;193CA9">{{ edit['numeros'] if edit else '' }}</textarea></label>
+    <p class="dica c3" id="contador-tags"></p>
+    <p class="dica c3">Cadastrado por: <b>{{ user['nome'] }}</b> (registrado automaticamente).</p>
+    <div class="acoes"><button class="btn">Registrar tags</button></div>
+  </form>
+  {% endif %}
+</section>
+<section class="cartao">
+  <h2>Tags cadastradas</h2>
+  <form method="get" class="filtros">
+    <input name="q" placeholder="Buscar nº ou responsável…" value="{{ q }}">
+    <select name="condominio"><option value="">Todos os condomínios</option>
+      {% for c in conds %}<option value="{{ c['id'] }}" {{ 'selected' if filtro_c==c['id']|string }}>{{ c['nome'] }}</option>{% endfor %}</select>
+    <select name="status"><option value="">Todos os status</option>
+      {% for s in ['disponivel','reservada','vendida'] %}<option value="{{ s }}" {{ 'selected' if filtro_s==s }}>{{ s|capitalize }}</option>{% endfor %}</select>
+    <button class="btn sec">Filtrar</button>
+  </form>
+  <table>
+    <tr><th>Nº</th><th>Tipo</th><th>Condomínio</th><th>Levada em</th><th>Levado por</th><th>Cadastrou</th><th>Status</th><th></th></tr>
+    {% for t in lista %}
+    <tr><td>{{ t['numero'] }}</td><td>{{ t['tipo'] }}</td><td>{{ t['condominio'] }}</td><td>{{ t['data_levada']|datebr }}</td>
+      <td>{{ t['levado_por'] }}</td><td>{{ t['cadastrador'] }}</td>
+      <td><span class="selo {{ t['status'] }}">{{ t['status'] }}</span></td>
+      <td class="acoes">
+        <a class="btn pequeno sec" href="{{ url_for('tags', editar=t['id']) }}">Editar</a>
+        {% if user['admin'] %}<form method="post" action="{{ url_for('tag_apagar', tid=t['id']) }}" onsubmit="return confirm('Apagar a tag {{ t['numero']|e }}?')">
+          <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn pequeno perigo">Apagar</button></form>{% endif %}
+      </td></tr>
+    {% else %}<tr><td colspan="8" class="vazio">Nenhuma tag encontrada.</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

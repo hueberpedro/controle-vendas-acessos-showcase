@@ -1,0 +1,14 @@
+# Dados reais NUNCA vão para o Git (contêm dados de moradores e comprovantes)
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.xlsx
+*.zip
+secret.key
+config.env
+__pycache__/
+.pytest_cache/
+.venv/
+servidor.log

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>{{ 'Editar condomínio' if edit and edit['id'] else 'Novo condomínio' }}</h2>
+  <form method="post" class="grade">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="id" value="{{ edit['id'] if edit and edit['id'] else '' }}">
+    <label class="c3">Nome do condomínio *<input name="nome" required value="{{ edit['nome'] if edit else '' }}"></label>
+    <label>CEP * (preenche o endereço)<input name="cep" required inputmode="numeric" maxlength="9" placeholder="13000-000" autofocus value="{{ edit['cep'] if edit else '' }}"></label>
+    <label class="c2">Rua/Avenida *<input name="logradouro" required value="{{ edit['logradouro'] if edit else '' }}"></label>
+    <label>Número *<input name="numero" required value="{{ edit['numero'] if edit else '' }}"></label>
+    <label>Complemento<input name="complemento" value="{{ edit['complemento'] if edit else '' }}"></label>
+    <label>Bairro *<input name="bairro" required value="{{ edit['bairro'] if edit else '' }}"></label>
+    <label>Cidade *<input name="cidade" required value="{{ edit['cidade'] if edit else 'Campinas' }}"></label>
+    <label>UF *<input name="uf" required maxlength="2" value="{{ edit['uf'] if edit else 'SP' }}"></label>
+    <label>Telefone *<input name="telefone" required inputmode="tel" placeholder="(19) 99999-9999" value="{{ edit['telefone'] if edit else '' }}"></label>
+    <label class="c2">Nome do zelador *<input name="zelador" required value="{{ edit['zelador'] if edit else '' }}"></label>
+    <div class="acoes c4">
+      <button class="btn">{{ 'Atualizar' if edit and edit['id'] else 'Salvar' }}</button>
+      {% if edit %}<a class="btn sec" href="{{ url_for('condominios') }}">Cancelar</a>{% endif %}
+    </div>
+  </form>
+</section>
+<section class="cartao">
+  <h2>Condomínios cadastrados ({{ lista|length }})</h2>
+  <table>
+    <tr><th>Nome</th><th>Endereço</th><th>Telefone</th><th>Zelador</th><th>Tags</th><th></th></tr>
+    {% for c in lista %}
+    <tr>
+      <td>{{ c['nome'] }}</td>
+      <td>{{ c['logradouro'] }}{% if c['numero'] %}, {{ c['numero'] }}{% endif %}{% if c['complemento'] %} - {{ c['complemento'] }}{% endif %}{% if c['bairro'] %} · {{ c['bairro'] }}{% endif %}{% if c['cidade'] %} · {{ c['cidade'] }}/{{ c['uf'] }}{% endif %}{% if c['cep'] %} · CEP {{ c['cep'][:5] }}-{{ c['cep'][5:] }}{% endif %}</td>
+      <td>{{ c['telefone'] }}</td><td>{{ c['zelador'] }}</td><td>{{ c['qtd_tags'] }}</td>
+      <td class="acoes">
+        <a class="btn pequeno sec" href="{{ url_for('condominios', editar=c['id']) }}">Editar</a>
+        {% if user['admin'] %}
+        <form method="post" action="{{ url_for('condominio_apagar', cid=c['id']) }}" onsubmit="return confirm('Apagar {{ c['nome']|e }}?')">
+          <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="btn pequeno perigo">Apagar</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="vazio">Nenhum condomínio cadastrado.</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

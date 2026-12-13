@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<form method="post" class="cartao login">
+  <p class="sistema">{{ TITULO }}</p>
+  <h2>Entrar</h2>
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <label>Usuário<input name="login" required autofocus autocomplete="username"></label>
+  <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+  <button class="btn">Entrar</button>
+</form>
+{% endblock %}

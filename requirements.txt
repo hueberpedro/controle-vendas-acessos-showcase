@@ -1,0 +1,5 @@
+Flask>=3.0
+waitress>=3.0
+openpyxl>=3.1
+tzdata
+pytest>=8.0

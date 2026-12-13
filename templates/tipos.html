@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Tipos de acesso e valores</h2>
+  <form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <table>
+      <tr><th>Tipo de acesso</th><th>Exige dados do veículo</th><th>Valor (R$)</th></tr>
+      {% for t in lista %}
+      <tr><td>{{ t['nome'] }}</td><td>{{ 'Sim' if t['exige_veiculo'] else 'Não' }}</td>
+        <td><input name="valor_{{ t['id'] }}" value="{{ '%.2f'|format(t['valor_centavos']/100)|replace('.', ',') }}" {{ 'readonly' if not user['admin'] }}></td></tr>
+      {% endfor %}
+    </table>
+    {% if user['admin'] %}<div class="acoes"><button class="btn">Salvar valores</button></div>
+    {% else %}<p class="dica">Somente administradores alteram valores.</p>{% endif %}
+  </form>
+</section>
+{% endblock %}

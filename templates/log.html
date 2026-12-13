@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Log de atividades <small>(somente leitura — não pode ser editado nem apagado)</small></h2>
+  <form method="get" class="filtros">
+    <select name="entidade"><option value="">Todas as áreas</option>
+      {% for e in ['venda','tag','condominio','tipo_acesso','usuario','sistema'] %}<option {{ 'selected' if entidade==e }}>{{ e }}</option>{% endfor %}</select>
+    <select name="usuario"><option value="">Todos os usuários</option>
+      {% for u in usuarios %}<option {{ 'selected' if usuario==u }}>{{ u }}</option>{% endfor %}</select>
+    <input name="q" placeholder="Buscar nos detalhes…" value="{{ q }}">
+    <button class="btn sec">Filtrar</button>
+    <a class="btn sec" href="{{ url_for('ver_log', entidade=entidade, usuario=usuario, q=q, csv=1) }}">Exportar CSV</a>
+  </form>
+  <table>
+    <tr><th>Quando</th><th>Usuário</th><th>Ação</th><th>Área</th><th>ID</th><th>Detalhes</th><th>IP</th></tr>
+    {% for r in rows %}<tr><td>{{ r['quando']|datebr }}</td><td>{{ r['usuario'] or '—' }}</td><td>{{ r['acao'] }}</td><td>{{ r['entidade'] }}</td>
+      <td>{{ r['entidade_id'] or '' }}</td><td class="mono">{{ r['detalhes'] or '' }}</td><td>{{ r['ip'] or '' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="vazio">Nada encontrado.</td></tr>{% endfor %}
+  </table>
+  <p class="dica">{{ total }} registro(s) · página {{ pagina }}
+    {% if pagina>1 %}<a href="{{ url_for('ver_log', entidade=entidade, usuario=usuario, q=q, p=pagina-1) }}">‹ anterior</a>{% endif %}
+    {% if total > pagina*100 %}<a href="{{ url_for('ver_log', entidade=entidade, usuario=usuario, q=q, p=pagina+1) }}">próxima ›</a>{% endif %}</p>
+</section>
+{% endblock %}
